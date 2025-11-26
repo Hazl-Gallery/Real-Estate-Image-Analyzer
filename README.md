@@ -212,6 +212,7 @@ docker stop real-estate-analyzer && docker rm real-estate-analyzer
 ## Configuration
 
 - `MAX_FILE_SIZE`: 50MB per file (adjust in app.py)
+- `MAX_IMAGES_PER_REQUEST`: 5 images maximum per API call (adjust in app.py)
 - `PORT`: 8000 (configurable via environment variable)
 - `WORKERS`: 4 workers in production (adjust in Dockerfile)
 - `OPENAI_API_KEY`: Required environment variable

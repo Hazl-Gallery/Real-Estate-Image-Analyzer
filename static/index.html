@@ -69,6 +69,13 @@
             align-items: center;
             gap: 8px;
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            text-decoration: none;
+            transition: background var(--transition), border-color var(--transition);
+        }
+
+        .pill:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(34, 211, 238, 0.3);
         }
 
         .upload-card {
@@ -372,7 +379,7 @@
                 <h1>Real Estate Image Analyzer</h1>
                 <p>Drop a batch of property photos and generate interior/exterior labels, detailed descriptions, and SEO-friendly alt tags. Perfect for demoing the FastAPI endpoint.</p>
             </div>
-            <span class="pill">Vision powered · /analyze-images</span>
+            <a href="https://www.hazl.ca" target="_blank" class="pill">Powered by Hazl AI & Cloud</a>
         </header>
 
         <section class="upload-card">
@@ -385,7 +392,7 @@
                     <circle cx="24" cy="24" r="3" fill="rgba(34,211,238,0.9)"/>
                 </svg>
                 <h2>Drag & Drop property photos</h2>
-                <p>JPG, PNG, WebP, or HEIC · up to 50MB each</p>
+                <p>JPG, PNG, WebP, or HEIC · up to 50MB each · max 5 images</p>
                 <div class="cta-row">
                     <button class="primary" id="selectButton" type="button">Browse files</button>
                     <button class="primary" id="analyzeButton" type="button">Analyze images</button>
@@ -442,6 +449,7 @@
         const closeModal = document.getElementById('closeModal');
 
         const MAX_FILE_SIZE = 50 * 1024 * 1024;
+        const MAX_IMAGES_PER_REQUEST = 5;
 
         let queuedFiles = [];
         let processed = [];
@@ -472,6 +480,10 @@
         analyzeButton.addEventListener('click', () => {
             if (queuedFiles.length === 0) {
                 setStatus('Add at least one image to analyze.');
+                return;
+            }
+            if (queuedFiles.length > MAX_IMAGES_PER_REQUEST) {
+                setStatus(`Maximum ${MAX_IMAGES_PER_REQUEST} images allowed per request.`, true);
                 return;
             }
             analyzeBatch();
@@ -565,7 +577,13 @@
             if (!incoming.length) return;
 
             let rejected = 0;
+            let added = 0;
+            
             incoming.forEach(file => {
+                if (queuedFiles.length >= MAX_IMAGES_PER_REQUEST) {
+                    rejected += 1;
+                    return;
+                }
                 if (!file.type.startsWith('image/')) {
                     rejected += 1;
                     return;
@@ -576,11 +594,16 @@
                 }
                 const preview = URL.createObjectURL(file);
                 queuedFiles.push({ file, preview });
+                added += 1;
             });
 
             if (rejected > 0) {
-                setStatus(`Skipped ${rejected} file${rejected > 1 ? 's' : ''} (invalid type or too large).`, true);
-            } else {
+                const maxReached = queuedFiles.length >= MAX_IMAGES_PER_REQUEST;
+                const msg = maxReached 
+                    ? `Maximum ${MAX_IMAGES_PER_REQUEST} images allowed. Skipped ${rejected} file${rejected > 1 ? 's' : ''}.`
+                    : `Skipped ${rejected} file${rejected > 1 ? 's' : ''} (invalid type or too large).`;
+                setStatus(msg, true);
+            } else if (added > 0) {
                 setStatus('Ready to analyze.');
             }
             updateQueueDisplay();

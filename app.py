@@ -25,6 +25,7 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 UPLOAD_FOLDER = 'uploads'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp', 'heic'}
 MAX_FILE_SIZE = 50 * 1024 * 1024  # 50MB max
+MAX_IMAGES_PER_REQUEST = 5
 
 load_dotenv()
 openaiApiKey = os.getenv('OPENAI_API_KEY')
@@ -231,16 +232,19 @@ async def healthCheck():
 
 
 @app.post("/analyze-images", response_model=BatchAnalysisResponse, tags=["Image Analysis"])
-async def analyzeImages(images: List[UploadFile] = File(..., description="Multiple image files to analyze")):
+async def analyzeImages(images: List[UploadFile] = File(..., description="Multiple image files to analyze (max 5)")):
     """
     Analyze batch of real estate images and generate descriptions
     
-    - **images**: Upload multiple image files (PNG, JPG, JPEG, WebP, HEIC)
+    - **images**: Upload multiple image files (PNG, JPG, JPEG, WebP, HEIC) - maximum 5 images per request
     - Returns detailed descriptions, SEO alt tags, and interior/exterior classification for each image
     """
     
     if not images or len(images) == 0:
         raise HTTPException(status_code=400, detail="No images provided")
+    
+    if len(images) > MAX_IMAGES_PER_REQUEST:
+        raise HTTPException(status_code=400, detail=f"Maximum {MAX_IMAGES_PER_REQUEST} images allowed per request")
     
     results = []
     
