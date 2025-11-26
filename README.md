@@ -92,9 +92,21 @@ Once the server is running, access the interactive Swagger UI documentation at:
 - **Swagger UI**: `http://localhost:8000/docs`
 - **ReDoc**: `http://localhost:8000/redoc`
 
+### Web UI
+
+A modern drag-and-drop web interface is available at the root URL for easy testing:
+
+- **URL**: `http://localhost:8000/`
+- Upload property images via drag-and-drop or file browser
+- Analyze batch images and view results in a gallery
+- Click any processed image to see full details (type, description, alt tag)
+- No CORS configuration needed - UI and API share the same origin
+
 ## Setup & Deployment
 
-### Local Development
+### Development
+
+For local development, run directly with Python:
 
 1. **Install Dependencies:**
 ```bash
@@ -105,103 +117,55 @@ pip install -r requirements.txt
 
 Create a `.env` file in the project root:
 ```bash
-cp .env.example .env
-```
-
-Edit `.env` and add your OpenAI API key:
-```
 OPENAI_API_KEY=your_openai_api_key_here
 PORT=8000
 ```
 
-3. **Run Locally:**
+3. **Start Server:**
 ```bash
 python app.py
-# API will be available at http://localhost:8000
-# Swagger UI at http://localhost:8000/docs
 ```
 
-### Docker Deployment
+**Access:**
+- Web UI: `http://localhost:8000/`
+- API Docs: `http://localhost:8000/docs`
 
-#### Development Environment
+### Production Deployment (Docker)
 
-Development mode with hot-reload enabled for code changes:
+#### Prerequisites
 
-**Step 1: Create .env file**
+Create a `.env` file in the project root:
 ```bash
-# Copy the example .env file
-cp .env.example .env
-
-# Edit .env and add your OpenAI API key
-# OPENAI_API_KEY=your_actual_api_key_here
+OPENAI_API_KEY=your_actual_api_key_here
+PORT=8000
 ```
 
-**Step 2: Run with Docker Compose**
-
-Docker Compose will automatically read the `.env` file:
+#### Using Docker Compose (Recommended)
 
 ```bash
-# Build and run with docker-compose
-docker-compose -f docker-compose.dev.yml up --build
-
-# Or run in detached mode
-docker-compose -f docker-compose.dev.yml up -d --build
-
-# View logs
-docker-compose -f docker-compose.dev.yml logs -f
-
-# Stop the service
-docker-compose -f docker-compose.dev.yml down
-```
-
-**Features in Dev Mode:**
-- Hot-reload: Code changes automatically restart the server
-- Volume mounting: Local `app.py` is mounted into container
-- Interactive debugging
-
-#### Production Environment
-
-Production mode with optimized settings and multiple workers:
-
-**Step 1: Create .env file**
-```bash
-# Copy the example .env file
-cp .env.example .env
-
-# Edit .env and add your OpenAI API key
-# OPENAI_API_KEY=your_actual_api_key_here
-```
-
-**Step 2: Run with Docker Compose**
-
-Docker Compose will automatically read the `.env` file:
-
-```bash
-# Build and run with docker-compose
+# Build and start
 docker-compose up --build -d
 
 # View logs
 docker-compose logs -f
 
-# Stop the service
+# Stop
 docker-compose down
 ```
 
-**Features in Production Mode:**
-- Multiple workers (4) for better performance
-- Automatic restart on failure
-- Health checks enabled
-- Optimized for stability
+**Features:**
+- 4 workers for concurrent request handling
+- Health checks with auto-restart
+- Optimized uvicorn configuration
+- Persistent uploads volume
 
-**Note:** Docker Compose automatically reads the `.env` file from the project root. Make sure to create this file before running any docker-compose commands.
-
-#### Manual Docker Build & Run
+#### Manual Docker Build
 
 ```bash
-# Build the image
+# Build image
 docker build -t real-estate-analyzer .
 
-# Run the container
+# Run container
 docker run -d \
   --name real-estate-analyzer \
   -p 8000:8000 \
@@ -212,10 +176,31 @@ docker run -d \
 # View logs
 docker logs -f real-estate-analyzer
 
-# Stop container
-docker stop real-estate-analyzer
-docker rm real-estate-analyzer
+# Stop and remove
+docker stop real-estate-analyzer && docker rm real-estate-analyzer
 ```
+
+**Access:**
+- Web UI: `http://localhost:8000/`
+- API Docs: `http://localhost:8000/docs`
+
+### API Usage Examples
+
+- **Health check:**
+  ```bash
+  curl http://localhost:8000/health
+  ```
+- **Analyze single image:**
+  ```bash
+  curl -X POST http://localhost:8000/analyze-single \
+    -F "image=@/path/to/image.jpg"
+  ```
+- **Analyze multiple images:**
+  ```bash
+  curl -X POST http://localhost:8000/analyze-images \
+    -F "images=@/path/to/image1.jpg" \
+    -F "images=@/path/to/image2.jpg"
+  ```
 
 ## Supported Image Formats
 
@@ -290,23 +275,22 @@ with open('kitchen.jpg', 'rb') as f:
 # Check running containers
 docker ps
 
-# View container logs
+# View logs
 docker-compose logs -f
 
-# Rebuild after code changes (dev)
-docker-compose -f docker-compose.dev.yml up --build
-
-# Rebuild after code changes (prod)
-docker-compose up --build
+# Rebuild after code changes
+docker-compose up --build -d
 
 # Stop and remove containers
 docker-compose down
 
-# Remove volumes as well
+# Remove volumes
 docker-compose down -v
 
 # Check health status
 docker inspect --format='{{.State.Health.Status}}' real-estate-analyzer-prod
-```
 
+# Restart container
+docker-compose restart
+```
 
