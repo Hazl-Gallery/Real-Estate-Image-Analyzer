@@ -2,10 +2,13 @@ import os
 import base64
 from fastapi import FastAPI, File, UploadFile, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import openai
 from typing import List, Optional
 import logging
+from dotenv import load_dotenv
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -26,10 +29,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
 UPLOAD_FOLDER = 'uploads'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp', 'heic'}
 MAX_FILE_SIZE = 50 * 1024 * 1024  # 50MB max
 
+load_dotenv()
 openaiApiKey = os.getenv('OPENAI_API_KEY')
 if not openaiApiKey:
     logger.warning("OPENAI_API_KEY not set")
@@ -62,6 +68,15 @@ class BatchAnalysisResponse(BaseModel):
 def allowedFile(filename: str) -> bool:
     """Check if file extension is allowed"""
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+async def serveUi():
+    """Serve the demo UI"""
+    indexPath = os.path.join("static", "index.html")
+    if not os.path.exists(indexPath):
+        raise HTTPException(status_code=404, detail="UI not found")
+    return FileResponse(indexPath)
 
 
 def encodeImage(imagePath: str) -> str:
@@ -337,4 +352,3 @@ if __name__ == '__main__':
     import uvicorn
     port = int(os.getenv('PORT', 8000))
     uvicorn.run(app, host='0.0.0.0', port=port)
-

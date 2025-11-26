@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real Estate Image Analyzer</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: rgba(255, 255, 255, 0.05);
+            --accent: #22d3ee;
+            --accent-strong: #0ea5e9;
+            --muted: #9fb3c8;
+            --text: #e2e8f0;
+            --shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+            --radius: 16px;
+            --transition: 200ms ease;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.12), transparent 28%),
+                        radial-gradient(circle at 80% 0%, rgba(14, 165, 233, 0.18), transparent 32%),
+                        var(--bg);
+            color: var(--text);
+            font-family: "Gill Sans", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+            padding: 32px 24px 48px;
+        }
+
+        .page {
+            max-width: 1080px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .title-block h1 {
+            margin: 0;
+            font-size: 32px;
+            letter-spacing: -0.03em;
+        }
+
+        .title-block p {
+            margin: 8px 0 0;
+            color: var(--muted);
+            max-width: 720px;
+            line-height: 1.5;
+        }
+
+        .pill {
+            padding: 10px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--muted);
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .upload-card {
+            background: var(--card);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(6px);
+        }
+
+        .dropzone {
+            border: 1.5px dashed rgba(255, 255, 255, 0.25);
+            border-radius: var(--radius);
+            padding: 26px;
+            text-align: center;
+            background: linear-gradient(135deg, rgba(34, 211, 238, 0.08), rgba(255, 255, 255, 0.02));
+            transition: border-color var(--transition), transform var(--transition), background var(--transition);
+            cursor: pointer;
+        }
+
+        .dropzone.dragover {
+            border-color: var(--accent);
+            background: linear-gradient(135deg, rgba(34, 211, 238, 0.14), rgba(14, 165, 233, 0.08));
+            transform: translateY(-2px);
+        }
+
+        .dropzone h2 {
+            margin: 12px 0 8px;
+            font-size: 22px;
+        }
+
+        .dropzone p {
+            margin: 6px 0;
+            color: var(--muted);
+        }
+
+        .dropzone .cta-row {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+
+        button.primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+            border: none;
+            color: #0b1526;
+            border-radius: 12px;
+            padding: 12px 18px;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            cursor: pointer;
+            transition: transform var(--transition), box-shadow var(--transition), opacity var(--transition);
+            box-shadow: 0 12px 30px rgba(14, 165, 233, 0.35);
+        }
+
+        button.primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        button.primary:not(:disabled):hover {
+            transform: translateY(-1px);
+            box-shadow: 0 16px 40px rgba(14, 165, 233, 0.45);
+        }
+
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 14px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .status {
+            margin-top: 12px;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .status strong {
+            color: var(--accent);
+        }
+
+        .thumbs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-top: 16px;
+        }
+
+        .thumb {
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .thumb img {
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .thumb .label {
+            position: absolute;
+            inset: auto 10px 10px 10px;
+            background: rgba(0, 0, 0, 0.55);
+            color: #e5f6fb;
+            padding: 8px 10px;
+            border-radius: 10px;
+            font-size: 13px;
+            backdrop-filter: blur(4px);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 28px 0 12px;
+            gap: 10px;
+        }
+
+        .section-header h3 {
+            margin: 0;
+            font-size: 18px;
+            letter-spacing: 0.01em;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+
+        .card {
+            position: relative;
+            border-radius: var(--radius);
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.03);
+            transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+            cursor: pointer;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(34, 211, 238, 0.35);
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+        }
+
+        .card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .card .card-meta {
+            position: absolute;
+            inset: auto 10px 10px 10px;
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0), rgba(15, 23, 42, 0.78));
+            color: #e5f6fb;
+            padding: 10px;
+            border-radius: 12px;
+            backdrop-filter: blur(6px);
+        }
+
+        .card .card-meta .type {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--accent);
+        }
+
+        .card .card-meta .name {
+            margin: 6px 0 4px;
+            font-weight: 700;
+        }
+
+        .card .card-meta .alt {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity var(--transition), visibility var(--transition);
+            z-index: 10;
+        }
+
+        .modal.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-card {
+            background: #0b1424;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 18px;
+            padding: 18px;
+            max-width: 960px;
+            width: min(960px, 100%);
+            box-shadow: var(--shadow);
+            display: grid;
+            grid-template-columns: minmax(280px, 45%) 1fr;
+            gap: 14px;
+        }
+
+        .modal img {
+            width: 100%;
+            border-radius: 12px;
+            height: 100%;
+            object-fit: cover;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .modal h4 {
+            margin: 0 0 6px;
+        }
+
+        .modal p {
+            color: var(--muted);
+            line-height: 1.5;
+            margin: 8px 0 0;
+        }
+
+        .modal .close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: rgba(255, 255, 255, 0.08);
+            border: none;
+            color: var(--text);
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            cursor: pointer;
+            transition: background var(--transition);
+        }
+
+        .modal .close:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: rgba(34, 211, 238, 0.12);
+            border: 1px solid rgba(34, 211, 238, 0.3);
+            color: #bff3ff;
+            border-radius: 12px;
+            font-size: 13px;
+            letter-spacing: 0.02em;
+        }
+
+        .empty {
+            border: 1px dashed rgba(255, 255, 255, 0.16);
+            border-radius: var(--radius);
+            padding: 20px;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        @media (max-width: 840px) {
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .modal-card {
+                grid-template-columns: 1fr;
+            }
+
+            .modal {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <header>
+            <div class="title-block">
+                <h1>Real Estate Image Analyzer</h1>
+                <p>Drop a batch of property photos and generate interior/exterior labels, detailed descriptions, and SEO-friendly alt tags. Perfect for demoing the FastAPI endpoint.</p>
+            </div>
+            <span class="pill">Vision powered · /analyze-images</span>
+        </header>
+
+        <section class="upload-card">
+            <div id="dropzone" class="dropzone">
+                <input id="fileInput" type="file" accept="image/*" multiple hidden>
+                <svg width="54" height="54" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <rect x="6" y="6" width="52" height="52" rx="14" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
+                    <path d="M20 36L28 28L36 36L44 28L52 36" stroke="rgba(34,211,238,0.9)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M22 44H42" stroke="rgba(34,211,238,0.9)" stroke-width="2.6" stroke-linecap="round"/>
+                    <circle cx="24" cy="24" r="3" fill="rgba(34,211,238,0.9)"/>
+                </svg>
+                <h2>Drag & Drop property photos</h2>
+                <p>JPG, PNG, WebP, or HEIC · up to 50MB each</p>
+                <div class="cta-row">
+                    <button class="primary" id="selectButton" type="button">Browse files</button>
+                    <button class="primary" id="analyzeButton" type="button">Analyze images</button>
+                </div>
+            </div>
+            <div class="meta-row">
+                <div id="fileCount" class="pill">No files selected yet</div>
+                <div id="status" class="status">Waiting for images.</div>
+            </div>
+            <div id="thumbs" class="thumbs"></div>
+        </section>
+
+        <div class="section-header">
+            <h3>Processed gallery</h3>
+            <span class="badge" id="galleryCount">0 images processed</span>
+        </div>
+        <section id="gallery" class="gallery-grid"></section>
+    </div>
+
+    <div id="modal" class="modal">
+        <div class="modal-card">
+            <button class="close" id="closeModal" aria-label="Close dialog">✕</button>
+            <div class="modal-image">
+                <img id="modalImage" src="" alt="">
+            </div>
+            <div class="modal-body">
+                <span id="modalType" class="badge"></span>
+                <h4 id="modalTitle"></h4>
+                <p><strong>Description</strong></p>
+                <p id="modalDescription"></p>
+                <p><strong>Alt tag</strong></p>
+                <p id="modalAlt"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const selectButton = document.getElementById('selectButton');
+        const analyzeButton = document.getElementById('analyzeButton');
+        const fileCount = document.getElementById('fileCount');
+        const statusText = document.getElementById('status');
+        const thumbs = document.getElementById('thumbs');
+        const gallery = document.getElementById('gallery');
+        const galleryCount = document.getElementById('galleryCount');
+
+        const modal = document.getElementById('modal');
+        const modalImage = document.getElementById('modalImage');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalType = document.getElementById('modalType');
+        const modalDescription = document.getElementById('modalDescription');
+        const modalAlt = document.getElementById('modalAlt');
+        const closeModal = document.getElementById('closeModal');
+
+        const MAX_FILE_SIZE = 50 * 1024 * 1024;
+
+        let queuedFiles = [];
+        let processed = [];
+
+        selectButton.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (event) => handleFiles(event.target.files));
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.add('dragover');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.remove('dragover');
+            });
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            handleFiles(e.dataTransfer.files);
+        });
+
+        analyzeButton.addEventListener('click', () => {
+            if (queuedFiles.length === 0) {
+                setStatus('Add at least one image to analyze.');
+                return;
+            }
+            analyzeBatch();
+        });
+
+        closeModal.addEventListener('click', hideModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) hideModal();
+        });
+
+        function setStatus(message, isError = false) {
+            statusText.textContent = message;
+            statusText.style.color = isError ? '#fca5a5' : 'var(--muted)';
+        }
+
+        function updateQueueDisplay() {
+            if (queuedFiles.length === 0) {
+                fileCount.textContent = 'No files selected yet';
+                thumbs.innerHTML = '';
+                return;
+            }
+            fileCount.textContent = `${queuedFiles.length} file${queuedFiles.length > 1 ? 's' : ''} ready`;
+
+            thumbs.innerHTML = '';
+            queuedFiles.forEach(item => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'thumb';
+
+                const img = document.createElement('img');
+                img.src = item.preview;
+                img.alt = item.file.name;
+
+                const label = document.createElement('div');
+                label.className = 'label';
+                label.textContent = item.file.name;
+
+                wrapper.appendChild(img);
+                wrapper.appendChild(label);
+                thumbs.appendChild(wrapper);
+            });
+        }
+
+        function updateGalleryDisplay() {
+            gallery.innerHTML = '';
+            galleryCount.textContent = `${processed.length} image${processed.length === 1 ? '' : 's'} processed`;
+
+            if (processed.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'empty';
+                empty.textContent = 'Processed images will appear here after you run the analyzer.';
+                gallery.appendChild(empty);
+                return;
+            }
+
+            processed.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.addEventListener('click', () => openModal(item));
+
+                const img = document.createElement('img');
+                img.src = item.preview;
+                img.alt = item.response?.altTag || item.response?.filename || 'Analyzed image';
+
+                const meta = document.createElement('div');
+                meta.className = 'card-meta';
+
+                const type = document.createElement('div');
+                type.className = 'type';
+                type.textContent = item.response?.imageType || 'pending';
+
+                const name = document.createElement('div');
+                name.className = 'name';
+                name.textContent = item.response?.filename || item.fileName;
+
+                const alt = document.createElement('div');
+                alt.className = 'alt';
+                alt.textContent = item.response?.altTag || 'Awaiting response';
+
+                meta.appendChild(type);
+                meta.appendChild(name);
+                meta.appendChild(alt);
+
+                card.appendChild(img);
+                card.appendChild(meta);
+                gallery.appendChild(card);
+            });
+        }
+
+        function handleFiles(fileList) {
+            const incoming = Array.from(fileList || []);
+            if (!incoming.length) return;
+
+            let rejected = 0;
+            incoming.forEach(file => {
+                if (!file.type.startsWith('image/')) {
+                    rejected += 1;
+                    return;
+                }
+                if (file.size > MAX_FILE_SIZE) {
+                    rejected += 1;
+                    return;
+                }
+                const preview = URL.createObjectURL(file);
+                queuedFiles.push({ file, preview });
+            });
+
+            if (rejected > 0) {
+                setStatus(`Skipped ${rejected} file${rejected > 1 ? 's' : ''} (invalid type or too large).`, true);
+            } else {
+                setStatus('Ready to analyze.');
+            }
+            updateQueueDisplay();
+        }
+
+        async function analyzeBatch() {
+            analyzeButton.disabled = true;
+            selectButton.disabled = true;
+            setStatus('Sending to /analyze-images ...');
+
+            const formData = new FormData();
+            queuedFiles.forEach(item => formData.append('images', item.file));
+
+            try {
+                const response = await fetch(`${window.location.origin}/analyze-images`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    const detail = data?.detail || 'Request failed';
+                    throw new Error(detail);
+                }
+
+                const merged = data.results.map((res, idx) => {
+                    const queueItem = queuedFiles[idx];
+                    return {
+                        fileName: res.filename || queueItem?.file?.name || `Image ${idx + 1}`,
+                        preview: queueItem?.preview,
+                        response: res
+                    };
+                });
+
+                processed = merged.concat(processed);
+                queuedFiles = [];
+                updateQueueDisplay();
+                updateGalleryDisplay();
+                setStatus(`Processed ${data.processedSuccessfully} of ${data.totalImages} image${data.totalImages > 1 ? 's' : ''}.`);
+            } catch (err) {
+                console.error(err);
+                setStatus(err.message || 'Unable to analyze images.', true);
+            } finally {
+                analyzeButton.disabled = false;
+                selectButton.disabled = false;
+            }
+        }
+
+        function openModal(item) {
+            if (!item) return;
+            modalImage.src = item.preview;
+            modalImage.alt = item.response?.altTag || item.fileName || 'Analyzed image';
+            modalTitle.textContent = item.fileName || item.response?.filename;
+            modalType.textContent = item.response?.imageType || 'Unknown';
+            modalDescription.textContent = item.response?.description || 'No description available.';
+            modalAlt.textContent = item.response?.altTag || 'No alt tag available.';
+            modal.classList.add('open');
+        }
+
+        function hideModal() {
+            modal.classList.remove('open');
+        }
+
+        updateGalleryDisplay();
+    </script>
+</body>
+</html>
