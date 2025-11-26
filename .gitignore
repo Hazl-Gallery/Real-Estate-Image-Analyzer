@@ -10,5 +10,5 @@ ENV/
 uploads/
 *.log
 .DS_Store
-
+examples/
 
